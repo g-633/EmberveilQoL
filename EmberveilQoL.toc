@@ -1,0 +1,16 @@
+## Interface: 11200
+## Title: EmberveilQoL
+## Notes: Compact opt-in QoL helpers for Emberveil / Unreal Azeroth.
+## Author: g-633
+## Version: 0.4.0
+## SavedVariables: EmberveilQoLDB
+
+core.lua
+locales\enUS.lua
+locales\ruRU.lua
+locales\esES.lua
+locales\zhCN.lua
+modules\quest.lua
+modules\vendor.lua
+ui.lua
+bootstrap.lua
