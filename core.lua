@@ -2,7 +2,7 @@ local EVQ = {}
 EmberveilQoL = EVQ
 
 EVQ.name = "EmberveilQoL"
-EVQ.version = "0.4.0"
+EVQ.version = "0.4.1"
 EVQ.modules = {}
 EVQ.locales = {}
 EVQ.initialized = false

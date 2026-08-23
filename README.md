@@ -6,7 +6,7 @@
 
 A small opt-in QoL addon for **Emberveil / Unreal Azeroth**. It keeps the stock UI, adds a few focused helpers, and enables no gameplay automation on a fresh install.
 
-**Version:** `0.4.0` · **Interface:** `11200`
+**Version:** `0.4.1` · **Interface:** `11200`
 **License:** [GPL-3.0-or-later](LICENSE)
 
 ## Features

@@ -1,14 +1,19 @@
 local EVQ = EmberveilQoL
 if not EVQ then return end
 
+local nativeInstantTextAvailable = type(QUEST_FADING_DISABLE) == "string"
+local cpsInstantTextAvailable = type(QUEST_DESCRIPTION_GRADIENT_CPS) == "number"
+
 local Quest = {
   available = true,
   active = false,
   mode = "off",
-  instantTextAvailable = type(QUEST_DESCRIPTION_GRADIENT_CPS) == "number",
+  instantTextAvailable = nativeInstantTextAvailable or cpsInstantTextAvailable,
 }
 
 local FAST_QUEST_CPS = 1000000
+local previousQuestFade = nil
+local ownsQuestFade = false
 local previousQuestCPS = nil
 local ownsQuestCPS = false
 local frame = nil
@@ -25,6 +30,8 @@ local rewardHandled = false
 local rewardGuardShown = false
 
 local QUEST_EVENTS = {
+  "GOSSIP_SHOW",
+  "QUEST_GREETING",
   "QUEST_DETAIL",
   "QUEST_PROGRESS",
   "QUEST_COMPLETE",
@@ -32,6 +39,10 @@ local QUEST_EVENTS = {
 
 local requiredAuto = {
   { name = "CreateFrame", value = CreateFrame },
+  { name = "GetGossipAvailableQuests", value = GetGossipAvailableQuests },
+  { name = "SelectGossipAvailableQuest", value = SelectGossipAvailableQuest },
+  { name = "GetNumAvailableQuests", value = GetNumAvailableQuests },
+  { name = "SelectAvailableQuest", value = SelectAvailableQuest },
   { name = "AcceptQuest", value = AcceptQuest },
   { name = "IsQuestCompletable", value = IsQuestCompletable },
   { name = "CompleteQuest", value = CompleteQuest },
@@ -64,6 +75,17 @@ end
 local function EnableInstantText()
   if not Quest.instantTextAvailable then return false end
 
+  if type(QUEST_FADING_DISABLE) == "string" then
+    if not ownsQuestFade then
+      previousQuestFade = QUEST_FADING_DISABLE
+      ownsQuestFade = true
+    end
+    QUEST_FADING_DISABLE = "1"
+    return true
+  end
+
+  if type(QUEST_DESCRIPTION_GRADIENT_CPS) ~= "number" then return false end
+
   if not ownsQuestCPS then
     previousQuestCPS = QUEST_DESCRIPTION_GRADIENT_CPS
     ownsQuestCPS = true
@@ -74,15 +96,22 @@ local function EnableInstantText()
 end
 
 local function DisableInstantText()
-  if not ownsQuestCPS then return end
-
-  if QUEST_DESCRIPTION_GRADIENT_CPS == FAST_QUEST_CPS and
-     type(previousQuestCPS) == "number" then
-    QUEST_DESCRIPTION_GRADIENT_CPS = previousQuestCPS
+  if ownsQuestFade then
+    if QUEST_FADING_DISABLE == "1" and type(previousQuestFade) == "string" then
+      QUEST_FADING_DISABLE = previousQuestFade
+    end
+    ownsQuestFade = false
+    previousQuestFade = nil
   end
 
-  ownsQuestCPS = false
-  previousQuestCPS = nil
+  if ownsQuestCPS then
+    if QUEST_DESCRIPTION_GRADIENT_CPS == FAST_QUEST_CPS and
+       type(previousQuestCPS) == "number" then
+      QUEST_DESCRIPTION_GRADIENT_CPS = previousQuestCPS
+    end
+    ownsQuestCPS = false
+    previousQuestCPS = nil
+  end
 end
 
 local function ResolveEvent(a, b)
@@ -105,8 +134,6 @@ local function BeginOrContinueProgress()
     ResetTurnInState("progress")
     turnInManual = ShiftBypass()
   elseif ShiftBypass() then
-    -- Once Shift is seen during this turn-in chain, keep the whole chain
-    -- manual even if the player releases Shift before QUEST_COMPLETE.
     turnInManual = true
   end
 end
@@ -115,8 +142,6 @@ local function BeginOrContinueReward()
   if turnInPhase == "progress" then
     turnInPhase = "complete"
   elseif turnInPhase ~= "complete" then
-    -- Defensive support for a QUEST_COMPLETE that arrives without an observed
-    -- QUEST_PROGRESS. Do not assume that path, but fail safely if it exists.
     ResetTurnInState("complete")
     turnInManual = ShiftBypass()
   end
@@ -126,15 +151,40 @@ local function BeginOrContinueReward()
   end
 end
 
+local function HandleGossipShow()
+  if ShiftBypass() then return end
+
+  local available = { GetGossipAvailableQuests() }
+  local count = math.floor(table.getn(available) / 2)
+  if count == 1 then
+    SelectGossipAvailableQuest(1)
+  end
+end
+
+local function HandleQuestGreeting()
+  if ShiftBypass() then return end
+
+  local count = tonumber(GetNumAvailableQuests()) or 0
+  if count == 1 then
+    SelectAvailableQuest(1)
+  end
+end
+
 local function HandleQuestEvent(eventName)
   if Quest.mode ~= "auto" then return end
 
-  if eventName == "QUEST_DETAIL" then
-    -- A new quest-detail interaction also ends any stale turn-in state.
-    ResetTurnInState("idle")
+  if eventName == "GOSSIP_SHOW" then
+    HandleGossipShow()
+    return
+  end
 
-    -- Shift is a per-interaction manual override. Instant text stays enabled;
-    -- only the automatic Accept action is suppressed.
+  if eventName == "QUEST_GREETING" then
+    HandleQuestGreeting()
+    return
+  end
+
+  if eventName == "QUEST_DETAIL" then
+    ResetTurnInState("idle")
     if ShiftBypass() then return end
     AcceptQuest()
     return
@@ -145,8 +195,6 @@ local function HandleQuestEvent(eventName)
     if turnInManual or progressHandled then return end
 
     if IsQuestCompletable() then
-      -- Mark before calling into the client so a duplicate/re-entrant event
-      -- cannot invoke CompleteQuest twice for the same observed interaction.
       progressHandled = true
       CompleteQuest()
     end
@@ -167,9 +215,6 @@ local function HandleQuestEvent(eventName)
       return
     end
 
-    -- Zero selectable choices means there is no player decision to make.
-    -- Exactly one selectable choice is equally deterministic. Mark handled
-    -- before the client call to guard duplicate QUEST_COMPLETE delivery.
     rewardHandled = true
     rewardGuardShown = false
 
@@ -283,8 +328,6 @@ function Quest:SetMode(mode)
     return true
   end
 
-  -- Full-auto requires all action APIs and event registration. Register first;
-  -- if that fails, the previous safe runtime mode remains intact.
   if not RegisterEvents() then return false end
   if not EnableInstantText() then
     UnregisterEvents()
@@ -299,7 +342,6 @@ function Quest:SetMode(mode)
   return true
 end
 
--- Backward-compatible adapter for old callers. New code uses SetMode().
 function Quest:SetEnabled(enabled)
   return self:SetMode(enabled and "auto" or "off")
 end

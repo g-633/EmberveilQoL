@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1 — 2026-08-24
+
+### Fixed
+
+- Quest modes now restore reliably after client start;
+- improved automatic quest acceptance when an NPC offers a single available quest;
+- improved instant quest text reliability;
+- improved AutoSellJunk reliability.
+
 ## 0.4.0 — 2026-08-24
 
 First public EmberveilQoL release.

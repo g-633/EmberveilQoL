@@ -116,9 +116,6 @@ local function IsGreyItem(bag, slot)
   local infoOk, texture, count, locked, quality =
     pcall(GetContainerItemInfo, bag, slot)
   if not infoOk or locked then return false end
-
-  -- Emberveil empty slots can return a truthy empty texture string and quality
-  -- 0, so link occupancy is mandatory. Quality 0 is the only sell criterion.
   return tonumber(quality) == 0
 end
 
@@ -143,7 +140,7 @@ local function NextGreyItem()
 end
 
 local function ResetSelling()
-  if frame then frame:SetScript("OnUpdate", nil) end
+  if frame then frame:Hide() end
 
   selling = false
   settling = false
@@ -201,9 +198,6 @@ local function ProcessSelling()
     return
   end
 
-  -- If the player closes the merchant while the last sale packet is still
-  -- settling, stop destructive actions but keep the bounded money-settle phase
-  -- alive long enough to read the actual updated wallet value.
   if not merchantOpen then
     BeginMoneySettle()
     return
@@ -218,8 +212,6 @@ local function ProcessSelling()
     return
   end
 
-  -- Revalidate immediately before the destructive vendor action. Never sell a
-  -- slot that stopped being occupied grey quality while the queue was running.
   if not IsGreyItem(bag, slot) then return end
 
   pcall(ClearCursor)
@@ -240,6 +232,7 @@ local function StartSelling()
   selling = true
   settling = false
   frame:SetScript("OnUpdate", ProcessSelling)
+  frame:Show()
 end
 
 TryRepair = function()
@@ -263,9 +256,6 @@ TryRepair = function()
   local callOk = pcall(RepairAllItems)
   if not callOk then return end
 
-  -- The pre-call GetRepairAllCost quote is the authoritative amount requested
-  -- by the native repair action. Emberveil runtime testing confirmed that one
-  -- guarded RepairAllItems() call deducts exactly that amount and repairs gear.
   EVQ:Print(EVQ:T("vendor.repaired", FormatMoney(cost)))
 end
 
@@ -309,6 +299,7 @@ local function EnsureFrame()
   frame:SetScript("OnEvent", function(a, b)
     HandleEvent(ResolveEvent(a, b))
   end)
+  frame:Hide()
   return true
 end
 

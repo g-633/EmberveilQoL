@@ -6,7 +6,7 @@
 
 Un addon QoL pequeño y opcional para **Emberveil / Unreal Azeroth**. No sustituye la interfaz del juego: añade unas pocas mejoras concretas y, en una instalación nueva, no activa ninguna automatización de juego.
 
-**Versión:** `0.4.0` · **Interface:** `11200`
+**Versión:** `0.4.1` · **Interface:** `11200`
 **Licencia:** [GPL-3.0-or-later](LICENSE)
 
 ## Funciones
