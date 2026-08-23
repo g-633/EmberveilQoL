@@ -17,6 +17,5 @@
 
 - [ ] **Mail+** — small mailbox QoL improvements
 - [ ] **Restock** — keep selected vendor items stocked to a configured amount
-- [ ] **InviteGuard** — safer handling of group invites
 
 > Details may change before implementation.
