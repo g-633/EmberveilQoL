@@ -17,6 +17,5 @@
 
 - [ ] **Mail+** — pequeñas mejoras prácticas para el correo
 - [ ] **Restock** — reponer artículos seleccionados del mercader hasta la cantidad configurada
-- [ ] **InviteGuard** — gestión más segura de las invitaciones de grupo
 
 > Los detalles pueden cambiar antes de implementarlo.
