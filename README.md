@@ -1,6 +1,6 @@
 # EmberveilQoL
 
-**Read in:** [English](https://github.com/g-633/EmberveilQoL/blob/main/README.md) · [Русский](https://github.com/g-633/EmberveilQoL/blob/main/README.ru-RU.md) · [Español](https://github.com/g-633/EmberveilQoL/blob/main/README.es-ES.md) · [简体中文](https://github.com/g-633/EmberveilQoL/blob/main/README.zh-CN.md)
+**English** · [Русский](README.ru-RU.md) · [Español](README.es-ES.md) · [简体中文](README.zh-CN.md)
 
 > It should work. That's the idea.
 
